@@ -26,6 +26,5 @@ def main():
     print(question_two("input.txt"))
 
 
-
 if __name__ == "__main__":
     main()

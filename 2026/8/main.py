@@ -7,11 +7,6 @@ def find_n(seed_len, o_char_idx):
     def sum_n(x):
         return int(x * (x + 1) / 2)
 
-    def inside(char_idx, n):
-        n_start = sum_n(n - 1)
-        if n_start <= char_idx < n_start + n:
-            return n, char_idx - n_start
-
     l = 0
     r = char_idx + 2
     while l <= r:

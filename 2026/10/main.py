@@ -101,12 +101,9 @@ def solve_two(grid):
         if node in h:
             return h[node]
         for n in node:
-            if n in distances:
-                n_distance = distances[n]
-            else:
-                n_distance = distances.setdefault(
-                    n, shortest_distance(grid, n, shelters)
-                )
+            if n not in distances:
+                distances[n] = shortest_distance(grid, n, shelters)
+            n_distance = distances[n]
             curr_distance.append(n_distance)
         return h.setdefault(node, max(curr_distance))
 

@@ -6,92 +6,7 @@ def read(fname):
 LEFT, UP, RIGHT, DOWN = (0, -1), (-1, 0), (0, 1), (1, 0)
 
 
-def question_one(fname):
-    grid = read(fname)
-    to_observe = []
-    for i, l in enumerate(read(fname)):
-        for j, c in enumerate(l):
-            if c == ".":
-                to_observe.append((i, j))
-    while to_observe:
-
-        def inside(p):
-            i, j = p
-            return 0 <= i < len(grid) and 0 <= j < len(grid)
-
-        next_to_observe = []
-        for i, j in to_observe:
-
-            def get_idx(i, j):
-                if not inside((i, j)):
-                    return "#"
-                return grid[i][j]
-
-            neighbours_idx = [(i, j - 1), (i - 1, j), (i, j + 1), (i + 1, j)]
-            l, u, r, d = (
-                get_idx(i, j - 1),
-                get_idx(i - 1, j),
-                get_idx(i, j + 1),
-                get_idx(i + 1, j),
-            )
-            next_candidates = [p for p in neighbours_idx if get_idx(p[0], p[1]) == "."]
-
-            def constraints(char, l, u, r, d):
-                if char == "F":
-                    return [
-                        l in ("#", "7", "J", "|", "."),
-                        u in ("#", "L", "J", "-", "."),
-                        r in ("-", "7", "J", "."),
-                        d in ("|", "L", "J", "."),
-                    ]
-                elif char == "7":
-                    return [
-                        u in ("#", "L", "J", "-", "."),
-                        r in ("#", "F", "L", "|", "."),
-                        l in ("-", "F", "L", "."),
-                        d in ("|", "L", "J", "."),
-                    ]
-                elif char == "L":
-                    return [
-                        l in ("#", "J", "7", "|", "."),
-                        d in ("#", "F", "7", "-", "."),
-                        u in ("|", "F", "7", "."),
-                        r in ("-", "J", "7", "."),
-                    ]
-                elif char == "J":
-                    return [
-                        r in ("#", "F", "L", "|", "."),
-                        d in ("#", "F", "7", "-", "."),
-                        u in ("|", "F", "7", "."),
-                        l in ("-", "F", "L", "."),
-                    ]
-                elif char == "-":
-                    return [
-                        u in ("#", "J", "L", "-", "."),
-                        d in ("#", "F", "7", "-", "."),
-                        l in ("-", "F", "L", "."),
-                        r in ("-", "J", "7", "."),
-                    ]
-                elif char == "|":
-                    return [
-                        l in ("#", "7", "J", "|", "."),
-                        r in ("#", "L", "F", "|", "."),
-                        u in ("|", "F", "7", "."),
-                        d in ("|", "L", "J", "."),
-                    ]
-                else:
-                    assert False
-                return None
-
-            remaining_candidate = [
-                x
-                for x in ["F", "7", "L", "J", "-", "|"]
-                if all(constraints(x, l, u, r, d))
-            ]
-            if len(remaining_candidate) == 1:
-                grid[i][j] = remaining_candidate[0]
-                next_to_observe.extend(next_candidates)
-        to_observe = list(set(next_to_observe))
+def compute_cost(grid):
     sum = 0
     cost = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
 
@@ -101,12 +16,231 @@ def question_one(fname):
                 continue
             curr_cost = cost[c] * (1 + i + j * 1000)
             sum += curr_cost
-        print("".join(l))
     return sum
 
 
+def constraints(char, l, u, r, d):
+    if char == "F":
+        return [
+            l in ("#", "7", "J", "|", "."),
+            u in ("#", "L", "J", "-", "."),
+            r in ("-", "7", "J", "."),
+            d in ("|", "L", "J", "."),
+        ]
+    elif char == "7":
+        return [
+            u in ("#", "L", "J", "-", "."),
+            r in ("#", "F", "L", "|", "."),
+            l in ("-", "F", "L", "."),
+            d in ("|", "L", "J", "."),
+        ]
+    elif char == "L":
+        return [
+            l in ("#", "J", "7", "|", "."),
+            d in ("#", "F", "7", "-", "."),
+            u in ("|", "F", "7", "."),
+            r in ("-", "J", "7", "."),
+        ]
+    elif char == "J":
+        return [
+            r in ("#", "F", "L", "|", "."),
+            d in ("#", "F", "7", "-", "."),
+            u in ("|", "F", "7", "."),
+            l in ("-", "F", "L", "."),
+        ]
+    elif char == "-":
+        return [
+            u in ("#", "J", "L", "-", "."),
+            d in ("#", "F", "7", "-", "."),
+            l in ("-", "F", "L", "."),
+            r in ("-", "J", "7", "."),
+        ]
+    elif char == "|":
+        return [
+            l in ("#", "7", "J", "|", "."),
+            r in ("#", "L", "F", "|", "."),
+            u in ("|", "F", "7", "."),
+            d in ("|", "L", "J", "."),
+        ]
+    else:
+        assert False
+
+
+def inside(grid, p):
+    i, j = p
+    return 0 <= i < len(grid) and 0 <= j < len(grid[0])
+
+
+def get_idx(grid, i, j, overrides=None):
+    if not inside(grid, (i, j)):
+        return "#"
+    if overrides is not None and (i, j) in overrides:
+        return overrides[(i, j)]
+    return grid[i][j]
+
+
+def compute_candidates(grid, i, j, overrides=None):
+    neighbours_idx = [(i + di, j + di) for (di, dj) in [LEFT, UP, RIGHT, DOWN]]
+    next_candidates = [
+        p
+        for p in neighbours_idx
+        if get_idx(grid, p[0], p[1], overrides=overrides) == "."
+    ]
+    [l, u, r, d] = [
+        get_idx(grid, i + di, j + dj, overrides=overrides)
+        for (di, dj) in [LEFT, UP, RIGHT, DOWN]
+    ]
+    return next_candidates, [
+        x for x in ["F", "7", "L", "J", "-", "|"] if all(constraints(x, l, u, r, d))
+    ]
+
+
+def resolve_grid(fname):
+    grid = read(fname)
+    to_observe = []
+    for i, l in enumerate(read(fname)):
+        for j, c in enumerate(l):
+            if c == ".":
+                to_observe.append((i, j))
+    while to_observe:
+        next_to_observe = []
+        for i, j in to_observe:
+            next_candidates, remaining_candidate = compute_candidates(grid, i, j)
+            # print(next_candidates, remaining_candidate)
+            if len(remaining_candidate) == 1:
+                grid[i][j] = remaining_candidate[0]
+                next_to_observe.extend(next_candidates)
+        to_observe = list(set(next_to_observe))
+    return grid
+
+
+def move_symbol(before, now, symbol):
+    before_location = before[0] - now[0], before[1] - now[1]
+    movement = None
+    if symbol == "F":
+        if before_location == DOWN:
+            movement = RIGHT
+        elif before_location == RIGHT:
+            movement = DOWN
+        else:
+            return None
+    elif symbol == "L":
+        if before_location == RIGHT:
+            movement = UP
+        elif before_location == UP:
+            movement = RIGHT
+        else:
+            return None
+    elif symbol == "J":
+        if before_location == LEFT:
+            movement = UP
+        elif before_location == UP:
+            movement = LEFT
+        else:
+            return None
+    elif symbol == "7":
+        if before_location == LEFT:
+            movement = DOWN
+        elif before_location == DOWN:
+            movement = LEFT
+        else:
+            return None
+    elif symbol == "-":
+        if before_location == LEFT:
+            movement = RIGHT
+        elif before_location == RIGHT:
+            movement = LEFT
+        else:
+            return None
+    elif symbol == "|":
+        if before_location == DOWN:
+            movement = UP
+        elif before_location == UP:
+            movement = DOWN
+        else:
+            return None
+    else:
+        assert None
+    return now[0] + movement[0], now[1] + movement[1]
+
+
+def move_on_path(grid, before, now, overrides, seen, expected_seen):
+    ni, nj = now
+    symbol = get_idx(grid, ni, nj, overrides=overrides)
+    while symbol != ".":
+        next_coord = move_symbol(before, now, symbol)
+        if next_coord is None:
+            return None
+        if next_coord in seen:
+            if len(seen) < expected_seen:
+                return None
+            return next_coord
+        seen.add(next_coord)
+        before = now
+        now = next_coord
+        ni, nj = now
+        symbol = get_idx(grid, ni, nj, overrides=overrides)
+    return before, now
+
+
+def resolve_grid_two(fname):
+    grid = resolve_grid(fname)
+    to_see = 0
+    seen = set([(0, 0)])
+    for i, l in enumerate(grid):
+        for j, c in enumerate(l):
+            if c == "#":
+                continue
+            to_see += 1
+    nb_items = to_see
+    to_observe = [(seen, (1, 0), (0, 0), {})]
+    while to_observe:
+        seen, from_i_j, (i, j), overrides = to_observe.pop(0)
+        print(len(seen), nb_items, len(to_observe))
+        _, remaining_candidate = compute_candidates(grid, i, j)
+        for r in remaining_candidate:
+            new_seen = seen.copy()
+            new_overrides = overrides.copy()
+            new_overrides[(i, j)] = r
+            new_seen.add((i, j))
+            next_p = move_on_path(
+                grid, from_i_j, (i, j), new_overrides, new_seen, nb_items
+            )
+            if next_p is None:
+                continue
+            if len(new_seen) == nb_items:
+                for (i, j), v in new_overrides.items():
+                    grid[i][j] = v
+                return grid
+            before, now = next_p
+            to_observe.append((new_seen, before, now, new_overrides))
+        to_observe = sorted(to_observe, key=lambda x: -len(x[0]))
+    return grid
+
+
+def print_grid(grid):
+    for l in grid:
+        print("".join(l))
+
+
+def question_one(fname):
+    grid = resolve_grid(fname)
+    print_grid(grid)
+    return compute_cost(grid)
+
+
+def question_two(fname):
+    grid = resolve_grid_two(fname)
+    print_grid(grid)
+    return compute_cost(grid)
+
+
 if __name__ == "__main__":
-    print(question_one("input_small.txt"))
-    print("----")
-    print(question_one("input_medium.txt"))
-    print(question_one("input.txt"))
+    # print(question_one("input_small.txt"))
+    print(question_two("input_small.txt"))
+    print(question_two("input_medium.txt"))
+    print(question_two("input.txt"))
+    # print("----")
+    # print(question_one("input_medium.txt"))
+    # print(question_one("input.txt"))
+    # print(question_two("input_small.txt"))

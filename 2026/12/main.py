@@ -166,7 +166,6 @@ def question_one(fname, prog_name, n_expansion):
     l_r_distances = []
     for s, dwl in distances.items():
         for d, w in dwl:
-            # print(s, d, w)
             if s[1] == 0 and d[1] == max_ij:
                 l_r_distances.append(w)
     return min(l_r_distances)
